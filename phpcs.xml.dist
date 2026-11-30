@@ -55,8 +55,8 @@
 		<exclude-pattern>*/tests/*</exclude-pattern>
 	</rule>
 
-	<!-- The test stand-in must be named exactly like WordPress's lowercase wpdb class. -->
-	<rule ref="PEAR.NamingConventions.ValidClassName.StartWithCapital">
-		<exclude-pattern>*/tests/phpunit/bootstrap.php</exclude-pattern>
+	<!-- Test stand-ins must be named exactly like the WordPress classes they replace (wpdb, WP_Post). -->
+	<rule ref="PEAR.NamingConventions.ValidClassName">
+		<exclude-pattern>*/tests/phpunit/stubs/*</exclude-pattern>
 	</rule>
 </ruleset>
