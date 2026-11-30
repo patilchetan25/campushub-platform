@@ -62,5 +62,6 @@ add_action(
 ( new CampusHub\Plugin(
 	new CampusHub\PostTypes\EventPostType(),
 	new CampusHub\PostTypes\DepartmentPostType(),
-	new CampusHub\PostTypes\StaffPostType()
+	new CampusHub\PostTypes\StaffPostType(),
+	new CampusHub\Admin\EventMetaBox()
 ) )->boot();
