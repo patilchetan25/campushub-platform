@@ -59,9 +59,14 @@ add_action(
 	}
 );
 
+global $wpdb;
+
 ( new CampusHub\Plugin(
 	new CampusHub\PostTypes\EventPostType(),
 	new CampusHub\PostTypes\DepartmentPostType(),
 	new CampusHub\PostTypes\StaffPostType(),
-	new CampusHub\Admin\EventMetaBox()
+	new CampusHub\Admin\EventMetaBox(),
+	new CampusHub\Database\Projection\EventProjector(
+		new CampusHub\Database\Repository\OccurrenceRepository( $wpdb )
+	)
 ) )->boot();
