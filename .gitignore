@@ -8,3 +8,6 @@ vendor/
 
 # Mac junk files
 .DS_Store
+
+# Tool caches
+.phpunit.result.cache
