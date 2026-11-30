@@ -4,7 +4,7 @@
 infra/.env
 
 # Downloaded PHP packages - rebuilt by Composer, no need to save
-/vendor/
+vendor/
 
 # Mac junk files
 .DS_Store
