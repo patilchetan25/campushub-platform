@@ -1,0 +1,25 @@
+{
+  "name": "campushub/campushub-platform",
+  "description": "Development tooling for CampusHub",
+  "type": "project",
+  "license": "GPL-2.0-or-later",
+  "require-dev": {
+    "brain/monkey": "^2.6",
+    "phpunit/phpunit": "^9.6"
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "CampusHub\\": "wp-content/plugins/campushub-core/includes/",
+      "CampusHub\\Tests\\": "tests/phpunit/"
+    }
+  },
+  "config": {
+    "platform": {
+      "php": "8.3"
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "test": "phpunit"
+  }
+}
