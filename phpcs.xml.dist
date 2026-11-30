@@ -1,0 +1,62 @@
+<?xml version="1.0"?>
+<ruleset name="CampusHub">
+	<description>WordPress Coding Standards for CampusHub.</description>
+
+	<!-- What to check -->
+	<file>wp-content/plugins/campushub-core</file>
+	<file>tests/phpunit</file>
+
+	<!-- What to skip -->
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/tests/phpunit/fixtures/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+
+	<config name="testVersion" value="8.3-"/>
+	<config name="minimum_wp_version" value="6.5"/>
+
+	<!-- Main rule sets -->
+	<rule ref="WordPress"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!-- All translatable text must use our text domain. -->
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="campushub"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Every global function, constant, hook and variable must start with campushub / CampusHub. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="campushub"/>
+				<element value="CampusHub"/>
+			</property>
+		</properties>
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+
+	<!-- PSR-4: files are named after their class (Schema.php), not WordPress-style class-schema.php. -->
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>*/includes/*</exclude-pattern>
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+
+	<!-- Test method names already describe what they check; doc comments on each would be noise. -->
+	<rule ref="Squiz.Commenting">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Commenting">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+
+	<!-- The test stand-in must be named exactly like WordPress's lowercase wpdb class. -->
+	<rule ref="PEAR.NamingConventions.ValidClassName.StartWithCapital">
+		<exclude-pattern>*/tests/phpunit/bootstrap.php</exclude-pattern>
+	</rule>
+</ruleset>
