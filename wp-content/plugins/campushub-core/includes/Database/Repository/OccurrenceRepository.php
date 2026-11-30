@@ -7,12 +7,14 @@
 
 namespace CampusHub\Database\Repository;
 
+use CampusHub\Contracts\OccurrenceStore;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
  * All SQL for the occurrences table lives here.
  */
-final class OccurrenceRepository {
+final class OccurrenceRepository implements OccurrenceStore {
 
 	/**
 	 * Constructor.

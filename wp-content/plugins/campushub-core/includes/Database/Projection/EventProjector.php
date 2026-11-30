@@ -9,7 +9,7 @@ namespace CampusHub\Database\Projection;
 
 use CampusHub\Admin\EventMetaBox;
 use CampusHub\Contracts\Hookable;
-use CampusHub\Database\Repository\OccurrenceRepository;
+use CampusHub\Contracts\OccurrenceStore;
 use CampusHub\PostTypes\EventPostType;
 
 defined( 'ABSPATH' ) || exit;
@@ -22,9 +22,9 @@ final class EventProjector implements Hookable {
 	/**
 	 * Constructor.
 	 *
-	 * @param OccurrenceRepository $occurrences Occurrences table access.
+	 * @param OccurrenceStore $occurrences Occurrences storage.
 	 */
-	public function __construct( private OccurrenceRepository $occurrences ) {}
+	public function __construct( private OccurrenceStore $occurrences ) {}
 
 	/**
 	 * Attach hooks.
