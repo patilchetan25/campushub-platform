@@ -61,12 +61,13 @@ add_action(
 
 global $wpdb;
 
+$campushub_occurrences = new CampusHub\Database\Repository\OccurrenceRepository( $wpdb );
+
 ( new CampusHub\Plugin(
 	new CampusHub\PostTypes\EventPostType(),
 	new CampusHub\PostTypes\DepartmentPostType(),
 	new CampusHub\PostTypes\StaffPostType(),
 	new CampusHub\Admin\EventMetaBox(),
-	new CampusHub\Database\Projection\EventProjector(
-		new CampusHub\Database\Repository\OccurrenceRepository( $wpdb )
-	)
+	new CampusHub\Database\Projection\EventProjector( $campushub_occurrences ),
+	new CampusHub\Api\EventsController( $campushub_occurrences )
 ) )->boot();

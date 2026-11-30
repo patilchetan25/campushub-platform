@@ -7,6 +7,7 @@
 
 namespace CampusHub\Database\Repository;
 
+use CampusHub\Contracts\OccurrenceReader;
 use CampusHub\Contracts\OccurrenceStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -14,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * All SQL for the occurrences table lives here.
  */
-final class OccurrenceRepository implements OccurrenceStore {
+final class OccurrenceRepository implements OccurrenceStore, OccurrenceReader {
 
 	/**
 	 * Constructor.
@@ -75,5 +76,59 @@ final class OccurrenceRepository implements OccurrenceStore {
 	public function delete_for_event( int $event_id ): void {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		$this->wpdb->delete( $this->table(), array( 'event_id' => $event_id ), array( '%d' ) );
+	}
+
+	/**
+	 * Scheduled occurrences starting in [$from, $to), oldest first.
+	 *
+	 * @param string $from   UTC 'Y-m-d H:i:s', inclusive.
+	 * @param string $to     UTC 'Y-m-d H:i:s', exclusive.
+	 * @param int    $limit  Max rows.
+	 * @param int    $offset Rows to skip.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function find_between( string $from, string $to, int $limit, int $offset ): array {
+		$wpdb = $this->wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table; caching comes later.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT id, event_id, title, starts_at, ends_at, all_day, status, capacity, rsvp_count
+				FROM %i
+				WHERE status = %s AND starts_at >= %s AND starts_at < %s
+				ORDER BY starts_at ASC, id ASC
+				LIMIT %d OFFSET %d',
+				$this->table(),
+				'scheduled',
+				$from,
+				$to,
+				$limit,
+				$offset
+			),
+			ARRAY_A
+		);
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Number of scheduled occurrences starting in [$from, $to).
+	 *
+	 * @param string $from UTC 'Y-m-d H:i:s', inclusive.
+	 * @param string $to   UTC 'Y-m-d H:i:s', exclusive.
+	 */
+	public function count_between( string $from, string $to ): int {
+		$wpdb = $this->wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table; caching comes later.
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE status = %s AND starts_at >= %s AND starts_at < %s',
+				$this->table(),
+				'scheduled',
+				$from,
+				$to
+			)
+		);
 	}
 }
