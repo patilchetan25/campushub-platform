@@ -38,8 +38,14 @@ register_activation_hook(
 	static function () {
 		global $wpdb;
 		( new CampusHub\Database\Schema( $wpdb ) )->install();
+
+		// Register post types now so their URLs (/events/) are included when rewrite rules are rebuilt.
+		( new CampusHub\PostTypes\EventPostType() )->register_post_type();
+		flush_rewrite_rules();
 	}
 );
+
+register_deactivation_hook( CAMPUSHUB_FILE, 'flush_rewrite_rules' );
 
 add_action(
 	'plugins_loaded',
@@ -50,3 +56,7 @@ add_action(
 		}
 	}
 );
+
+( new CampusHub\Plugin(
+	new CampusHub\PostTypes\EventPostType()
+) )->boot();
