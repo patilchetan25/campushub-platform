@@ -47,7 +47,13 @@ register_activation_hook(
 	}
 );
 
-register_deactivation_hook( CAMPUSHUB_FILE, 'flush_rewrite_rules' );
+register_deactivation_hook(
+	CAMPUSHUB_FILE,
+	static function () {
+		flush_rewrite_rules();
+		CampusHub\Import\ImportScheduler::unschedule();
+	}
+);
 
 add_action(
 	'plugins_loaded',
@@ -68,6 +74,19 @@ $campushub_trusted_proxies = defined( 'CAMPUSHUB_TRUSTED_PROXIES' )
 	? array_filter( array_map( 'trim', explode( ',', (string) CAMPUSHUB_TRUSTED_PROXIES ) ) )
 	: array();
 
+$campushub_sources       = new CampusHub\Import\FeedSourceRegistry();
+$campushub_import_runner = new CampusHub\Import\ImportRunner(
+	new CampusHub\Import\EventImporter(
+		new CampusHub\Import\FeedFetcher(),
+		new CampusHub\Database\Repository\FeedItemRepository( $wpdb ),
+		new CampusHub\Import\WpEventStore(),
+		new CampusHub\Import\ImportPlanner(),
+		wp_timezone()
+	),
+	$campushub_sources,
+	new CampusHub\Import\DatabaseLock( $wpdb, 'import' )
+);
+
 ( new CampusHub\Plugin(
 	new CampusHub\PostTypes\EventPostType(),
 	new CampusHub\PostTypes\DepartmentPostType(),
@@ -81,5 +100,11 @@ $campushub_trusted_proxies = defined( 'CAMPUSHUB_TRUSTED_PROXIES' )
 	new CampusHub\Api\RateLimiter(
 		new CampusHub\Cache\ObjectCacheCounter(),
 		new CampusHub\Api\ClientIp( $campushub_trusted_proxies )
-	)
+	),
+	new CampusHub\Import\ImportScheduler( $campushub_import_runner )
 ) )->boot();
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	WP_CLI::add_command( 'campushub import', new CampusHub\Cli\ImportCommand( $campushub_import_runner ) );
+	WP_CLI::add_command( 'campushub sources', new CampusHub\Cli\SourcesCommand( $campushub_sources ) );
+}
