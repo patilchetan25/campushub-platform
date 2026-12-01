@@ -10,6 +10,7 @@ namespace CampusHub\Import;
 use CampusHub\Contracts\EventStore;
 use CampusHub\Contracts\FeedItemStore;
 use CampusHub\Contracts\FeedParser;
+use CampusHub\Contracts\Importer;
 use CampusHub\Import\Parser\IcalParser;
 use CampusHub\Import\Parser\JsonParser;
 use Closure;
@@ -23,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Orchestrates one import. Every step that can fail leaves existing events untouched.
  */
-final class EventImporter {
+final class EventImporter implements Importer {
 
 	/**
 	 * Option holding ETag / Last-Modified per source, for conditional requests.
