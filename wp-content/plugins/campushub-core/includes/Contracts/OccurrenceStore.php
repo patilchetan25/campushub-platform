@@ -23,7 +23,14 @@ interface OccurrenceStore {
 	public function save_for_event( int $event_id, array $row ): void;
 
 	/**
-	 * Remove all occurrence rows for an event.
+	 * Hide an event's occurrences from listings and new RSVPs, keeping the rows and their RSVPs.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	public function hide_for_event( int $event_id ): void;
+
+	/**
+	 * Permanently remove an event's occurrences and every RSVP that points at them.
 	 *
 	 * @param int $event_id Event post ID.
 	 */

@@ -69,13 +69,50 @@ final class OccurrenceRepository implements OccurrenceStore, OccurrenceReader {
 	}
 
 	/**
-	 * Remove all occurrence rows for an event.
+	 * Hide an event's occurrences from listings and new RSVPs, keeping the rows and their RSVPs.
+	 *
+	 * Unpublishing is reversible (draft, trash), so the row and its id must survive: RSVPs point at it.
+	 *
+	 * @param int $event_id Event post ID.
+	 */
+	public function hide_for_event( int $event_id ): void {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		$this->wpdb->update( $this->table(), array( 'status' => 'hidden' ), array( 'event_id' => $event_id ), array( '%s' ), array( '%d' ) );
+	}
+
+	/**
+	 * Permanently remove an event's occurrences and every RSVP that points at them.
+	 *
+	 * Both deletes run in one transaction so a failure can't leave orphaned RSVPs behind.
 	 *
 	 * @param int $event_id Event post ID.
 	 */
 	public function delete_for_event( int $event_id ): void {
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
-		$this->wpdb->delete( $this->table(), array( 'event_id' => $event_id ), array( '%d' ) );
+		$wpdb = $this->wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom tables.
+		$wpdb->query( 'START TRANSACTION' );
+
+		// RSVPs first, then the occurrences they point at.
+		$wpdb->query(
+			$wpdb->prepare(
+				'DELETE r FROM %i AS r INNER JOIN %i AS o ON o.id = r.occurrence_id WHERE o.event_id = %d',
+				$wpdb->prefix . 'campushub_rsvps',
+				$this->table(),
+				$event_id
+			)
+		);
+
+		if ( '' === $wpdb->last_error ) {
+			$wpdb->delete( $this->table(), array( 'event_id' => $event_id ), array( '%d' ) );
+		}
+
+		if ( '' === $wpdb->last_error ) {
+			$wpdb->query( 'COMMIT' );
+		} else {
+			$wpdb->query( 'ROLLBACK' );
+		}
+		// phpcs:enable
 	}
 
 	/**
