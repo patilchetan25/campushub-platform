@@ -12,6 +12,10 @@ class WP_Error {
 		return $this->code;
 	}
 
+	public function get_error_message(): string {
+		return $this->message;
+	}
+
 	public function get_error_data(): mixed {
 		return $this->data;
 	}
