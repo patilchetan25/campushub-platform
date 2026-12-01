@@ -70,20 +70,33 @@ final class EventProjectorTest extends TestCase {
 		$this->projector()->sync( 33, $this->post( 'publish' ) );
 	}
 
-	public function test_draft_event_is_removed(): void {
+	/**
+	 * @dataProvider unpublished_statuses
+	 */
+	public function test_unpublished_event_is_hidden_not_deleted( string $status ): void {
 		$this->given_meta( '2026-12-03 10:00:00', '2026-12-03 12:00:00', '300' );
 
-		$this->store->shouldReceive( 'delete_for_event' )->once()->with( 33 );
+		$this->store->shouldReceive( 'hide_for_event' )->once()->with( 33 );
+		$this->store->shouldNotReceive( 'delete_for_event' );
 		$this->store->shouldNotReceive( 'save_for_event' );
 
-		$this->projector()->sync( 33, $this->post( 'draft' ) );
+		$this->projector()->sync( 33, $this->post( $status ) );
 	}
 
-	public function test_event_without_dates_is_removed(): void {
+	public static function unpublished_statuses(): array {
+		return array(
+			'draft'   => array( 'draft' ),
+			'private' => array( 'private' ),
+			'pending' => array( 'pending' ),
+			'trash'   => array( 'trash' ),
+		);
+	}
+
+	public function test_event_without_dates_is_hidden(): void {
 		$this->given_meta( '', '', '' );
 
-		$this->store->shouldReceive( 'delete_for_event' )->once()->with( 33 );
-		$this->store->shouldNotReceive( 'save_for_event' );
+		$this->store->shouldReceive( 'hide_for_event' )->once()->with( 33 );
+		$this->store->shouldNotReceive( 'delete_for_event' );
 
 		$this->projector()->sync( 33, $this->post( 'publish' ) );
 	}

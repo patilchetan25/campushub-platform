@@ -49,9 +49,10 @@ final class EventProjector implements Hookable {
 		$starts = (string) get_post_meta( $post_id, EventMetaBox::META_STARTS_AT, true );
 		$ends   = (string) get_post_meta( $post_id, EventMetaBox::META_ENDS_AT, true );
 
-		// Only published events with dates belong in the public list.
+		// Only published events with dates belong in the public list. Hide (don't delete) the rest,
+		// so re-publishing brings back the same row with its RSVPs and seat count.
 		if ( 'publish' !== $post->post_status || '' === $starts || '' === $ends ) {
-			$this->occurrences->delete_for_event( $post_id );
+			$this->occurrences->hide_for_event( $post_id );
 			return;
 		}
 
@@ -70,7 +71,7 @@ final class EventProjector implements Hookable {
 	}
 
 	/**
-	 * Remove an event's rows when the post is permanently deleted.
+	 * Remove an event's rows and RSVPs when the post is permanently deleted (not just trashed).
 	 *
 	 * @param int $post_id Post ID (any post type).
 	 */
