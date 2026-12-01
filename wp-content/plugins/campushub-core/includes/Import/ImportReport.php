@@ -18,6 +18,7 @@ final readonly class ImportReport {
 	public const NOT_MODIFIED = 'not_modified';
 	public const ABORTED      = 'aborted';
 	public const FAILED       = 'failed';
+	public const LOCKED       = 'locked';
 
 	/**
 	 * Constructor.
