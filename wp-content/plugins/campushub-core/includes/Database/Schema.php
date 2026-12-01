@@ -17,7 +17,7 @@ final class Schema {
 	/**
 	 * Bump this whenever a table definition changes.
 	 */
-	public const DB_VERSION = '1';
+	public const DB_VERSION = '2';
 
 	/**
 	 * Option that stores the schema version installed in this database.
@@ -49,6 +49,7 @@ final class Schema {
 	 */
 	public function sql(): array {
 		$table   = $this->wpdb->prefix . 'campushub_occurrences';
+		$rsvps   = $this->wpdb->prefix . 'campushub_rsvps';
 		$collate = $this->wpdb->get_charset_collate();
 
 		return array(
@@ -67,6 +68,17 @@ final class Schema {
   KEY status_starts (status,starts_at),
   KEY dept_starts (department_id,starts_at),
   KEY event_starts (event_id,starts_at)
+) {$collate};",
+			"CREATE TABLE {$rsvps} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  occurrence_id bigint(20) unsigned NOT NULL,
+  user_id bigint(20) unsigned NOT NULL,
+  status varchar(20) NOT NULL DEFAULT 'going',
+  created_at datetime NOT NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY occ_user (occurrence_id,user_id),
+  KEY user_id (user_id)
 ) {$collate};",
 		);
 	}

@@ -46,6 +46,13 @@ final class SchemaTest extends TestCase {
 		$this->assertStringContainsString( 'KEY status_starts (status,starts_at)', $sql );
 	}
 
+	public function test_rsvps_table_prevents_duplicate_rsvps(): void {
+		$sql = ( new Schema( new \wpdb() ) )->sql()[1];
+
+		$this->assertStringContainsString( 'CREATE TABLE wp_campushub_rsvps', $sql );
+		$this->assertStringContainsString( 'UNIQUE KEY occ_user (occurrence_id,user_id)', $sql );
+	}
+
 	public function test_install_runs_dbdelta_and_saves_version(): void {
 		Functions\expect( 'dbDelta' )->once();
 		Functions\expect( 'update_option' )
