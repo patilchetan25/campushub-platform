@@ -1,0 +1,87 @@
+openapi: 3.1.0
+info:
+  title: CampusHub API
+  version: 0.1.0
+  description: Public REST API for CampusHub events. All times are ISO 8601 in the site timezone.
+  license:
+    name: GPL-2.0-or-later
+    identifier: GPL-2.0-or-later
+servers:
+  - url: http://localhost:8080/wp-json/campushub/v1
+    description: Local Docker environment
+
+paths:
+  /events:
+    get:
+      summary: List scheduled event occurrences
+      description: Reads from the indexed occurrences table. Only published events with dates are included.
+      operationId: listEvents
+      tags: [Events]
+      security: []   # Public endpoint: no authentication required.
+      parameters:
+        - name: from
+          in: query
+          description: First day to include (site timezone). Defaults to today.
+          schema: { type: string, format: date, example: '2026-12-01' }
+        - name: to
+          in: query
+          description: Last day to include (site timezone). Defaults to from + 30 days. Max span 366 days.
+          schema: { type: string, format: date, example: '2026-12-31' }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: One page of occurrences, oldest first.
+          headers:
+            X-WP-Total:
+              description: Total number of matching occurrences.
+              schema: { type: integer }
+            X-WP-TotalPages:
+              description: Total number of pages (at least 1).
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Occurrence' }
+        '400':
+          description: Invalid parameter (bad date, reversed range, range over 366 days, per_page out of bounds).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+components:
+  schemas:
+    Occurrence:
+      type: object
+      required: [occurrence_id, event_id, title, starts_at, ends_at, all_day, status, capacity, spots_left]
+      properties:
+        occurrence_id: { type: integer, example: 1 }
+        event_id:      { type: integer, example: 33 }
+        title:         { type: string, example: Winter Career Fair }
+        starts_at:     { type: string, format: date-time, example: '2026-12-03T10:00:00+00:00' }
+        ends_at:       { type: string, format: date-time, example: '2026-12-03T12:00:00+00:00' }
+        all_day:       { type: boolean, example: false }
+        status:        { type: string, enum: [scheduled, cancelled], example: scheduled }
+        capacity:
+          type: [integer, 'null']
+          description: Maximum attendees. null means unlimited.
+          example: 500
+        spots_left:
+          type: [integer, 'null']
+          description: capacity minus RSVPs, never below 0. null when capacity is unlimited.
+          example: 500
+    Error:
+      type: object
+      required: [code, message, data]
+      properties:
+        code:    { type: string, example: rest_invalid_param }
+        message: { type: string, example: '"to" must be on or after "from".' }
+        data:
+          type: object
+          properties:
+            status: { type: integer, example: 400 }
