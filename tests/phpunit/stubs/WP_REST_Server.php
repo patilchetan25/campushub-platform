@@ -6,5 +6,7 @@
  */
 
 class WP_REST_Server {
-	public const READABLE = 'GET';
+	public const READABLE  = 'GET';
+	public const EDITABLE  = 'POST, PUT, PATCH';
+	public const DELETABLE = 'DELETE';
 }

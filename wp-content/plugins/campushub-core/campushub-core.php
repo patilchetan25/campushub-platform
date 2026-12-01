@@ -75,6 +75,9 @@ $campushub_trusted_proxies = defined( 'CAMPUSHUB_TRUSTED_PROXIES' )
 	new CampusHub\Admin\EventMetaBox(),
 	new CampusHub\Database\Projection\EventProjector( $campushub_occurrences ),
 	new CampusHub\Api\EventsController( $campushub_occurrences ),
+	new CampusHub\Api\RsvpController(
+		new CampusHub\Service\RsvpService( new CampusHub\Database\Repository\RsvpRepository( $wpdb ) )
+	),
 	new CampusHub\Api\RateLimiter(
 		new CampusHub\Cache\ObjectCacheCounter(),
 		new CampusHub\Api\ClientIp( $campushub_trusted_proxies )
