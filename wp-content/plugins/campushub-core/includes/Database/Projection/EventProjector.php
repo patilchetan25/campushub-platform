@@ -56,16 +56,19 @@ final class EventProjector implements Hookable {
 			return;
 		}
 
-		$capacity = absint( get_post_meta( $post_id, EventMetaBox::META_CAPACITY, true ) );
+		$capacity  = absint( get_post_meta( $post_id, EventMetaBox::META_CAPACITY, true ) );
+		$cancelled = '1' === (string) get_post_meta( $post_id, EventPostType::META_CANCELLED, true );
 
+		// Cancelled events keep their row and RSVPs but leave the public list and take no new RSVPs.
 		$this->occurrences->save_for_event(
 			$post_id,
 			array(
 				'title'     => $post->post_title,
 				'starts_at' => $starts,
 				'ends_at'   => $ends,
+				'all_day'   => '1' === (string) get_post_meta( $post_id, EventPostType::META_ALL_DAY, true ) ? 1 : 0,
 				'capacity'  => $capacity > 0 ? $capacity : null,
-				'status'    => 'scheduled',
+				'status'    => $cancelled ? 'cancelled' : 'scheduled',
 			)
 		);
 	}

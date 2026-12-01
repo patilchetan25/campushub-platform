@@ -22,6 +22,14 @@ final class EventPostType implements Hookable {
 	public const SLUG = 'campushub_event';
 
 	/**
+	 * Meta set by the feed importer. (Start, end and capacity live on EventMetaBox.)
+	 */
+	public const META_ALL_DAY   = '_campushub_all_day';
+	public const META_CANCELLED = '_campushub_cancelled';
+	public const META_URL       = '_campushub_url';
+	public const META_SOURCE    = '_campushub_source';
+
+	/**
 	 * Attach hooks.
 	 */
 	public function register(): void {

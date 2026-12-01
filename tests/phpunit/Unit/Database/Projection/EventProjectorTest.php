@@ -51,9 +51,32 @@ final class EventProjectorTest extends TestCase {
 				'title'     => 'Winter Career Fair',
 				'starts_at' => '2026-12-03 10:00:00',
 				'ends_at'   => '2026-12-03 12:00:00',
+				'all_day'   => 0,
 				'capacity'  => 300,
 				'status'    => 'scheduled',
 			)
+		);
+
+		$this->projector()->sync( 33, $this->post( 'publish' ) );
+	}
+
+	public function test_cancelled_event_is_kept_with_cancelled_status(): void {
+		$this->given_meta( '2026-12-03 10:00:00', '2026-12-03 12:00:00', '300', array( '_campushub_cancelled' => '1' ) );
+
+		$this->store->shouldReceive( 'save_for_event' )->once()->with(
+			33,
+			Mockery::on( static fn( array $row ) => 'cancelled' === $row['status'] )
+		);
+
+		$this->projector()->sync( 33, $this->post( 'publish' ) );
+	}
+
+	public function test_all_day_flag_is_copied(): void {
+		$this->given_meta( '2026-12-10 05:00:00', '2026-12-11 05:00:00', '', array( '_campushub_all_day' => '1' ) );
+
+		$this->store->shouldReceive( 'save_for_event' )->once()->with(
+			33,
+			Mockery::on( static fn( array $row ) => 1 === $row['all_day'] )
 		);
 
 		$this->projector()->sync( 33, $this->post( 'publish' ) );
@@ -139,11 +162,14 @@ final class EventProjectorTest extends TestCase {
 		return $post;
 	}
 
-	private function given_meta( string $starts, string $ends, string $capacity ): void {
-		$meta = array(
-			'_campushub_starts_at' => $starts,
-			'_campushub_ends_at'   => $ends,
-			'_campushub_capacity'  => $capacity,
+	private function given_meta( string $starts, string $ends, string $capacity, array $extra = array() ): void {
+		$meta = array_merge(
+			array(
+				'_campushub_starts_at' => $starts,
+				'_campushub_ends_at'   => $ends,
+				'_campushub_capacity'  => $capacity,
+			),
+			$extra
 		);
 
 		Functions\when( 'get_post_meta' )->alias( static fn( $id, $key ) => $meta[ $key ] ?? '' );
