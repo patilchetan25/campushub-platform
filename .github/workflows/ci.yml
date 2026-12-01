@@ -36,3 +36,19 @@ jobs:
 
       - name: Unit tests (PHPUnit)
         run: vendor/bin/phpunit
+
+  openapi:
+    name: OpenAPI lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Lint docs/openapi.yaml
+        run: npx --yes @redocly/cli@2.86.0 lint docs/openapi.yaml
