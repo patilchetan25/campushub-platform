@@ -55,6 +55,11 @@
 		<exclude-pattern>*/tests/*</exclude-pattern>
 	</rule>
 
+	<!-- Unit tests run without WordPress, so WordPress replacements for PHP functions aren't available there. -->
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+
 	<!-- Test stand-ins must be named exactly like the WordPress classes they replace (wpdb, WP_Post). -->
 	<rule ref="PEAR.NamingConventions.ValidClassName">
 		<exclude-pattern>*/tests/phpunit/stubs/*</exclude-pattern>
