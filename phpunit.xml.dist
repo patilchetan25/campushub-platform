@@ -1,5 +1,9 @@
 <?xml version="1.0"?>
 <phpunit bootstrap="tests/phpunit/bootstrap.php" colors="true">
+	<php>
+		<!-- Code under test may call error_log(); keep test output clean. -->
+		<ini name="error_log" value="/dev/null"/>
+	</php>
 	<testsuites>
 		<testsuite name="unit">
 			<directory>tests/phpunit/Unit</directory>

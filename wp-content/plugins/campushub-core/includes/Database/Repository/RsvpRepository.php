@@ -8,6 +8,7 @@
 namespace CampusHub\Database\Repository;
 
 use CampusHub\Contracts\RsvpStore;
+use RuntimeException;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -29,14 +30,14 @@ final class RsvpRepository implements RsvpStore {
 	 * Start a database transaction.
 	 */
 	public function begin(): void {
-		$this->wpdb->query( 'START TRANSACTION' );
+		$this->run( 'START TRANSACTION' );
 	}
 
 	/**
 	 * Make all changes since begin() permanent.
 	 */
 	public function commit(): void {
-		$this->wpdb->query( 'COMMIT' );
+		$this->run( 'COMMIT' );
 	}
 
 	/**
@@ -60,6 +61,7 @@ final class RsvpRepository implements RsvpStore {
 			$wpdb->prepare( 'SELECT status, starts_at FROM %i WHERE id = %d FOR UPDATE', $this->occurrences(), $occurrence_id ),
 			ARRAY_A
 		);
+		$this->fail_on_error();
 
 		return is_array( $row ) ? $row : null;
 	}
@@ -76,6 +78,7 @@ final class RsvpRepository implements RsvpStore {
 		$status = $wpdb->get_var(
 			$wpdb->prepare( 'SELECT status FROM %i WHERE occurrence_id = %d AND user_id = %d', $this->rsvps(), $occurrence_id, $user_id )
 		);
+		$this->fail_on_error();
 
 		return null === $status ? null : (string) $status;
 	}
@@ -96,6 +99,7 @@ final class RsvpRepository implements RsvpStore {
 				$occurrence_id
 			)
 		);
+		$this->fail_on_error();
 
 		return 1 === $updated;
 	}
@@ -111,6 +115,7 @@ final class RsvpRepository implements RsvpStore {
 		$wpdb->query(
 			$wpdb->prepare( 'UPDATE %i SET rsvp_count = rsvp_count - 1 WHERE id = %d AND rsvp_count > 0', $this->occurrences(), $occurrence_id )
 		);
+		$this->fail_on_error();
 	}
 
 	/**
@@ -135,6 +140,7 @@ final class RsvpRepository implements RsvpStore {
 				$now
 			)
 		);
+		$this->fail_on_error();
 	}
 
 	/**
@@ -158,6 +164,30 @@ final class RsvpRepository implements RsvpStore {
 			array( '%s', '%s' ),
 			array( '%d', '%d' )
 		);
+		$this->fail_on_error();
+	}
+
+	/**
+	 * Run a statement with no parameters and stop on failure.
+	 *
+	 * @param string $sql Fixed SQL such as 'COMMIT'.
+	 */
+	private function run( string $sql ): void {
+		$this->wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Fixed statements only, no input.
+		$this->fail_on_error();
+	}
+
+	/**
+	 * $wpdb reports errors by returning false instead of throwing, so check after every write or lock.
+	 *
+	 * Without this, a lock-wait timeout would look like "occurrence not found".
+	 *
+	 * @throws RuntimeException When the last query failed.
+	 */
+	private function fail_on_error(): void {
+		if ( '' !== $this->wpdb->last_error ) {
+			throw new RuntimeException( 'Database error: ' . esc_html( $this->wpdb->last_error ) );
+		}
 	}
 
 	/**
