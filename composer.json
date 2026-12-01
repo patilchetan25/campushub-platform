@@ -27,5 +27,8 @@
   },
   "scripts": {
     "test": "phpunit"
+  },
+  "require": {
+    "sabre/vobject": "^4.5"
   }
 }
