@@ -2,7 +2,9 @@ openapi: 3.1.0
 info:
   title: CampusHub API
   version: 0.1.0
-  description: Public REST API for CampusHub events. All times are ISO 8601 in the site timezone.
+  description: |
+    REST API for CampusHub events and RSVPs. All times are ISO 8601 in the site timezone.
+    All routes are rate limited (60 requests/minute per IP, 300 per logged-in user).
   license:
     name: GPL-2.0-or-later
     identifier: GPL-2.0-or-later
@@ -55,21 +57,116 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Too many requests from this client in the current minute.
-          headers:
-            Retry-After:           { $ref: '#/components/headers/RetryAfter' }
-            X-RateLimit-Limit:     { $ref: '#/components/headers/RateLimitLimit' }
-            X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /occurrences/{id}/rsvp:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Occurrence ID (from GET /events).
+        schema: { type: integer, minimum: 1 }
+    put:
+      summary: Reserve a seat
+      description: Idempotent. Repeating the request while already going returns 200 and takes no extra seat.
+      operationId: reserveSeat
+      tags: [RSVP]
+      security:
+        - cookieNonce: []
+        - applicationPassword: []
+      responses:
+        '201':
+          description: Seat reserved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rsvp' }
+        '200':
+          description: Already going; nothing changed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rsvp' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The event is full.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example:
-                code: campushub_rate_limited
-                message: Too many requests. Please wait and try again.
-                data: { status: 429, retry_after: 45 }
+              example: { code: campushub_event_full, message: This event is full., data: { status: 409 } }
+        '422':
+          description: RSVPs are closed (the event has started, ended, been cancelled or unpublished).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: campushub_rsvp_closed, message: RSVPs are closed for this event., data: { status: 422 } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+    delete:
+      summary: Cancel a reservation
+      description: Idempotent. Returns 204 whether or not the user had a reservation, and frees at most one seat.
+      operationId: cancelSeat
+      tags: [RSVP]
+      security:
+        - cookieNonce: []
+        - applicationPassword: []
+      responses:
+        '204':
+          description: Reservation cancelled (or there was none).
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/Unavailable' }
 
 components:
+  securitySchemes:
+    cookieNonce:
+      type: apiKey
+      in: header
+      name: X-WP-Nonce
+      description: >-
+        For browsers logged in to WordPress. Send the logged-in cookie plus a nonce from
+        wp_create_nonce('wp_rest') in this header. Without a valid nonce the request is treated as logged out.
+    applicationPassword:
+      type: http
+      scheme: basic
+      description: For scripts and apps. WordPress Application Password (username + app password). Requires HTTPS.
+  responses:
+    NotLoggedIn:
+      description: Not logged in, or the nonce is missing or invalid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: rest_not_logged_in, message: You must be logged in to RSVP., data: { status: 401 } }
+    Forbidden:
+      description: Logged in but not allowed to RSVP.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: rest_forbidden, message: You are not allowed to RSVP., data: { status: 403 } }
+    NotFound:
+      description: No occurrence with this ID.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: campushub_not_found, message: Event not found., data: { status: 404 } }
+    TooManyRequests:
+      description: Too many requests from this client in the current minute.
+      headers:
+        Retry-After:           { $ref: '#/components/headers/RetryAfter' }
+        X-RateLimit-Limit:     { $ref: '#/components/headers/RateLimitLimit' }
+        X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: campushub_rate_limited, message: Too many requests. Please wait and try again., data: { status: 429, retry_after: 45 } }
+    Unavailable:
+      description: Temporary database problem. Safe to retry.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: campushub_unavailable, message: RSVPs are temporarily unavailable. Please try again., data: { status: 503 } }
   headers:
     RateLimitLimit:
       description: Requests allowed per minute for this client (60 anonymous, 300 logged in).
@@ -100,6 +197,12 @@ components:
           type: [integer, 'null']
           description: capacity minus RSVPs, never below 0. null when capacity is unlimited.
           example: 500
+    Rsvp:
+      type: object
+      required: [occurrence_id, status]
+      properties:
+        occurrence_id: { type: integer, example: 1 }
+        status:        { type: string, enum: [going], example: going }
     Error:
       type: object
       required: [code, message, data]
