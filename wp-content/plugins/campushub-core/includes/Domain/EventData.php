@@ -44,6 +44,7 @@ final readonly class EventData {
 	 * @param DateTimeImmutable $ends_at     End, any timezone.
 	 * @param int|null          $capacity    Seats, or null for unlimited.
 	 * @param string|null       $url         Link to more information (http or https only).
+	 * @param bool              $all_day     True for date-only events (no time of day).
 	 * @throws InvalidArgumentException When a field is invalid.
 	 */
 	public function __construct(
@@ -53,7 +54,8 @@ final readonly class EventData {
 		DateTimeImmutable $starts_at,
 		DateTimeImmutable $ends_at,
 		public ?int $capacity = null,
-		public ?string $url = null
+		public ?string $url = null,
+		public bool $all_day = false
 	) {
 		if ( '' === trim( $uid ) ) {
 			throw new InvalidArgumentException( 'Missing id.' );
@@ -98,6 +100,7 @@ final readonly class EventData {
 					$this->ends_at->format( 'c' ),
 					$this->capacity,
 					$this->url,
+					$this->all_day,
 				)
 			)
 		);
