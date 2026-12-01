@@ -8,6 +8,12 @@
 class WP_REST_Request implements ArrayAccess {
 	private array $params = array();
 
+	public function __construct( private string $method = 'GET', private string $route = '' ) {}
+
+	public function get_route(): string {
+		return $this->route;
+	}
+
 	public function set_param( string $key, mixed $value ): void {
 		$this->params[ $key ] = $value;
 	}

@@ -63,11 +63,20 @@ global $wpdb;
 
 $campushub_occurrences = new CampusHub\Database\Repository\OccurrenceRepository( $wpdb );
 
+// Comma-separated IPs of our reverse proxies (e.g. NGINX), set in wp-config.php. Empty = trust none.
+$campushub_trusted_proxies = defined( 'CAMPUSHUB_TRUSTED_PROXIES' )
+	? array_filter( array_map( 'trim', explode( ',', (string) CAMPUSHUB_TRUSTED_PROXIES ) ) )
+	: array();
+
 ( new CampusHub\Plugin(
 	new CampusHub\PostTypes\EventPostType(),
 	new CampusHub\PostTypes\DepartmentPostType(),
 	new CampusHub\PostTypes\StaffPostType(),
 	new CampusHub\Admin\EventMetaBox(),
 	new CampusHub\Database\Projection\EventProjector( $campushub_occurrences ),
-	new CampusHub\Api\EventsController( $campushub_occurrences )
+	new CampusHub\Api\EventsController( $campushub_occurrences ),
+	new CampusHub\Api\RateLimiter(
+		new CampusHub\Cache\ObjectCacheCounter(),
+		new CampusHub\Api\ClientIp( $campushub_trusted_proxies )
+	)
 ) )->boot();
