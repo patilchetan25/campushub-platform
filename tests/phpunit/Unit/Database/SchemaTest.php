@@ -53,6 +53,14 @@ final class SchemaTest extends TestCase {
 		$this->assertStringContainsString( 'UNIQUE KEY occ_user (occurrence_id,user_id)', $sql );
 	}
 
+	public function test_feed_items_table_maps_each_feed_uid_to_one_event(): void {
+		$sql = ( new Schema( new \wpdb() ) )->sql()[2];
+
+		$this->assertStringContainsString( 'CREATE TABLE wp_campushub_feed_items', $sql );
+		$this->assertStringContainsString( 'UNIQUE KEY src_uid (source_id,external_uid)', $sql );
+		$this->assertStringContainsString( 'content_hash char(64)', $sql );
+	}
+
 	public function test_install_runs_dbdelta_and_saves_version(): void {
 		Functions\expect( 'dbDelta' )->once();
 		Functions\expect( 'update_option' )
