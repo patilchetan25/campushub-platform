@@ -43,6 +43,8 @@ paths:
             X-WP-TotalPages:
               description: Total number of pages (at least 1).
               schema: { type: integer }
+            X-RateLimit-Limit:     { $ref: '#/components/headers/RateLimitLimit' }
+            X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
           content:
             application/json:
               schema:
@@ -53,8 +55,31 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Too many requests from this client in the current minute.
+          headers:
+            Retry-After:           { $ref: '#/components/headers/RetryAfter' }
+            X-RateLimit-Limit:     { $ref: '#/components/headers/RateLimitLimit' }
+            X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                code: campushub_rate_limited
+                message: Too many requests. Please wait and try again.
+                data: { status: 429, retry_after: 45 }
 
 components:
+  headers:
+    RateLimitLimit:
+      description: Requests allowed per minute for this client (60 anonymous, 300 logged in).
+      schema: { type: integer, example: 60 }
+    RateLimitRemaining:
+      description: Requests left in the current minute.
+      schema: { type: integer, example: 59 }
+    RetryAfter:
+      description: Seconds until the current minute ends and requests are allowed again.
+      schema: { type: integer, example: 45 }
   schemas:
     Occurrence:
       type: object
@@ -84,4 +109,8 @@ components:
         data:
           type: object
           properties:
-            status: { type: integer, example: 400 }
+            status:      { type: integer, example: 400 }
+            retry_after:
+              type: integer
+              description: Only on 429. Seconds until requests are allowed again.
+              example: 45
