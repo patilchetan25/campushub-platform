@@ -25,10 +25,10 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
-      "redirectUris": ["http://localhost:8080/wp-admin/admin-ajax.php?action=openid-connect-authorize"],
-      "webOrigins": ["http://localhost:8080"],
+      "redirectUris": ["https://localhost:8443/wp-admin/admin-ajax.php?action=openid-connect-authorize"],
+      "webOrigins": ["https://localhost:8443"],
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:8080/wp-login.php*"
+        "post.logout.redirect.uris": "https://localhost:8443/wp-login.php*"
       },
       "protocolMappers": [
         {

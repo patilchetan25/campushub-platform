@@ -21,4 +21,4 @@ wp eval '
 	update_option( "openid_connect_generic_settings", $settings );
 '
 
-echo "SSO ready: open http://localhost:8080/wp-login.php"
+echo "SSO ready: open https://localhost:8443/wp-login.php"
