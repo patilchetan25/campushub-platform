@@ -6,8 +6,9 @@
  */
 
 class WP_User {
-	public int $ID      = 0;
-	public array $roles = array();
+	public int $ID            = 0;
+	public array $roles       = array();
+	public string $user_login = '';
 
 	public function add_role( string $role ): void {
 		$this->roles = array_values( array_unique( array_merge( $this->roles, array( $role ) ) ) );

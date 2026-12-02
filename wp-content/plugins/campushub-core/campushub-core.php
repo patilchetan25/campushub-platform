@@ -53,6 +53,7 @@ register_deactivation_hook(
 	static function () {
 		flush_rewrite_rules();
 		CampusHub\Import\ImportScheduler::unschedule();
+		CampusHub\Auth\FailedLoginLogger::unschedule();
 	}
 );
 
@@ -90,6 +91,10 @@ $campushub_import_runner = new CampusHub\Import\ImportRunner(
 
 ( new CampusHub\Plugin(
 	new CampusHub\Auth\Roles(),
+	new CampusHub\Auth\FailedLoginLogger(
+		new CampusHub\Database\Repository\AuthLogRepository( $wpdb ),
+		new CampusHub\Api\ClientIp( $campushub_trusted_proxies )
+	),
 	new CampusHub\Auth\SsoRoleSync(
 		new CampusHub\Auth\RoleMapper( apply_filters( 'campushub_sso_group_roles', CampusHub\Auth\SsoRoleSync::DEFAULT_GROUP_ROLES ) )
 	),

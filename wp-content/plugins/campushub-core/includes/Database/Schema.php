@@ -17,7 +17,7 @@ final class Schema {
 	/**
 	 * Bump this whenever a table definition changes.
 	 */
-	public const DB_VERSION = '3';
+	public const DB_VERSION = '4';
 
 	/**
 	 * Option that stores the schema version installed in this database.
@@ -51,6 +51,7 @@ final class Schema {
 		$table   = $this->wpdb->prefix . 'campushub_occurrences';
 		$rsvps   = $this->wpdb->prefix . 'campushub_rsvps';
 		$items   = $this->wpdb->prefix . 'campushub_feed_items';
+		$authlog = $this->wpdb->prefix . 'campushub_auth_log';
 		$collate = $this->wpdb->get_charset_collate();
 
 		return array(
@@ -91,6 +92,16 @@ final class Schema {
   PRIMARY KEY  (id),
   UNIQUE KEY src_uid (source_id,external_uid),
   KEY event_id (event_id)
+) {$collate};",
+			"CREATE TABLE {$authlog} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  event varchar(32) NOT NULL,
+  username varchar(60) NOT NULL DEFAULT '',
+  client varchar(64) NOT NULL DEFAULT '',
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY client_created (client,created_at),
+  KEY created_at (created_at)
 ) {$collate};",
 		);
 	}
