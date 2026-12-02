@@ -61,6 +61,13 @@ final class SchemaTest extends TestCase {
 		$this->assertStringContainsString( 'content_hash char(64)', $sql );
 	}
 
+	public function test_auth_log_table_is_indexed_for_per_client_lookups(): void {
+		$sql = ( new Schema( new \wpdb() ) )->sql()[3];
+
+		$this->assertStringContainsString( 'CREATE TABLE wp_campushub_auth_log', $sql );
+		$this->assertStringContainsString( 'KEY client_created (client,created_at)', $sql );
+	}
+
 	public function test_install_runs_dbdelta_and_saves_version(): void {
 		Functions\expect( 'dbDelta' )->once();
 		Functions\expect( 'update_option' )
