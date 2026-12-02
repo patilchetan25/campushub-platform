@@ -38,6 +38,7 @@ register_activation_hook(
 	static function () {
 		global $wpdb;
 		( new CampusHub\Database\Schema( $wpdb ) )->install();
+		( new CampusHub\Auth\Roles() )->install();
 
 		// Register post types now so their URLs are included when rewrite rules are rebuilt.
 		( new CampusHub\PostTypes\EventPostType() )->register_post_type();
@@ -88,6 +89,7 @@ $campushub_import_runner = new CampusHub\Import\ImportRunner(
 );
 
 ( new CampusHub\Plugin(
+	new CampusHub\Auth\Roles(),
 	new CampusHub\PostTypes\EventPostType(),
 	new CampusHub\PostTypes\DepartmentPostType(),
 	new CampusHub\PostTypes\StaffPostType(),
