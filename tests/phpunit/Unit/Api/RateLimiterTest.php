@@ -141,6 +141,42 @@ final class RateLimiterTest extends TestCase {
 		$this->assertSame( '45', $response->get_headers()['Retry-After'] );
 	}
 
+	/**
+	 * Constants can't be undefined, so each of these tests runs in its own PHP process.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_configured_anonymous_limit_is_used(): void {
+		define( 'CAMPUSHUB_RATE_LIMIT_ANONYMOUS', 5000 );
+		$this->counters->shouldReceive( 'increment' )->andReturn( RateLimiter::LIMIT_ANONYMOUS + 1 );
+
+		$this->assertNull( $this->limiter()->check( null, null, $this->request() ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_invalid_configured_limit_falls_back_to_the_default(): void {
+		define( 'CAMPUSHUB_RATE_LIMIT_ANONYMOUS', 0 );
+		$this->counters->shouldReceive( 'increment' )->andReturn( RateLimiter::LIMIT_ANONYMOUS + 1 );
+
+		$this->assertInstanceOf( \WP_Error::class, $this->limiter()->check( null, null, $this->request() ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_logged_in_limit_is_configurable_separately(): void {
+		define( 'CAMPUSHUB_RATE_LIMIT_USER', 10 );
+		Functions\when( 'get_current_user_id' )->justReturn( 42 );
+		$this->counters->shouldReceive( 'increment' )->andReturn( 11 );
+
+		$this->assertInstanceOf( \WP_Error::class, $this->limiter()->check( null, null, $this->request() ) );
+	}
+
 	private function limiter(): RateLimiter {
 		return new RateLimiter( $this->counters, new ClientIp(), static fn(): int => self::NOW );
 	}

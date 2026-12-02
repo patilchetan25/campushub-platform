@@ -79,7 +79,7 @@ final class RateLimiter implements Hookable {
 
 		// Logged-in users are counted by account, so a whole dorm behind one IP isn't blocked together.
 		$user_id = get_current_user_id();
-		$limit   = $user_id ? self::LIMIT_USER : self::LIMIT_ANONYMOUS;
+		$limit   = $this->limit_for( (bool) $user_id );
 		$client  = $user_id ? 'user:' . $user_id : 'ip:' . $this->client_ip->resolve( $this->server_value( 'REMOTE_ADDR' ), $this->server_value( 'HTTP_X_FORWARDED_FOR' ) );
 
 		$now    = ( $this->clock )();
@@ -142,6 +142,20 @@ final class RateLimiter implements Hookable {
 	 */
 	private function applies_to( $request ): bool {
 		return $request instanceof WP_REST_Request && str_starts_with( $request->get_route(), '/campushub/v1' );
+	}
+
+	/**
+	 * Limits per window. Override with CAMPUSHUB_RATE_LIMIT_ANONYMOUS / CAMPUSHUB_RATE_LIMIT_USER in wp-config.php
+	 * (e.g. for load tests); invalid values fall back to the defaults.
+	 *
+	 * @param bool $logged_in Whether the request is from a logged-in user.
+	 */
+	private function limit_for( bool $logged_in ): int {
+		$constant = $logged_in ? 'CAMPUSHUB_RATE_LIMIT_USER' : 'CAMPUSHUB_RATE_LIMIT_ANONYMOUS';
+		$default  = $logged_in ? self::LIMIT_USER : self::LIMIT_ANONYMOUS;
+		$value    = defined( $constant ) ? (int) constant( $constant ) : $default;
+
+		return $value > 0 ? $value : $default;
 	}
 
 	/**
