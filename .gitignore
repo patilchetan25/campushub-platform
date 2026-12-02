@@ -2,6 +2,7 @@
 # Secrets (passwords) - never commit these
 .env
 infra/.env
+infra/nginx/certs/
 
 # Downloaded PHP packages - rebuilt by Composer, no need to save
 vendor/

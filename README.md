@@ -55,17 +55,21 @@ Requires **Docker** only. PHP, Composer and WP-CLI all run in containers.
 # 1. Settings: copy the template, then change the passwords
 cp infra/.env.example infra/.env
 
-# 2. Start MariaDB, Redis and WordPress
+# 2. Local HTTPS certificate (self-signed, gitignored)
+infra/scripts/make-dev-cert.sh
+
+# 3. Start NGINX, WordPress, MariaDB and Redis
 docker compose -f infra/docker-compose.yml up -d
 
-# 3. Install PHP dependencies (dev tools at the root, runtime libraries in the plugin)
+# 4. Install PHP dependencies (dev tools at the root, runtime libraries in the plugin)
 docker run --rm -v "$PWD":/app -w /app composer:2 install
 docker run --rm -v "$PWD/wp-content/plugins/campushub-core":/app -w /app composer:2 install
 ```
 
 Then in the browser:
 
-4. Open http://localhost:8080 and complete the WordPress installer.
+4. Open https://localhost:8443 (accept the one-time warning for the self-signed certificate) and complete
+   the WordPress installer. `http://localhost:8080` redirects to HTTPS.
 5. **Settings → Permalinks → Post name → Save** (needed for `/events/` URLs).
 6. **Plugins → CampusHub Core → Activate**. Its tables are created automatically.
 7. **Plugins → Add New → "Redis Object Cache" → Install → Activate → Settings → Redis → Enable**
@@ -73,8 +77,8 @@ Then in the browser:
 
 | Service | Address |
 |---|---|
-| WordPress | http://localhost:8080 |
-| REST API | http://localhost:8080/wp-json/campushub/v1/events |
+| WordPress (via NGINX) | https://localhost:8443 |
+| REST API | https://localhost:8443/wp-json/campushub/v1/events |
 | MariaDB | `127.0.0.1:3307` |
 | Keycloak (optional, SSO) | http://localhost:8081 |
 
@@ -85,7 +89,7 @@ docker compose -f infra/docker-compose.yml --profile sso up -d keycloak   # real
 infra/scripts/setup-sso.sh                                                # installs + configures the OIDC plugin
 ```
 
-Then use **Log in with CampusID** on http://localhost:8080/wp-login.php. Test users `alice` and `bob`
+Then use **Log in with CampusID** on https://localhost:8443/wp-login.php. Test users `alice` and `bob`
 use the `KC_TEST_PASSWORD` from `infra/.env`. ID tokens are signature-verified (JWKS), issuer- and
 audience-checked, and use PKCE.
 
