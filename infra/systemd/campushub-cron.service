@@ -1,0 +1,17 @@
+[Unit]
+Description=CampusHub: run due WordPress cron events
+After=network-online.target mariadb.service redis.service
+
+[Service]
+Type=oneshot
+# Same user as the web server, so it can read wp-config.php and write uploads, and nothing else.
+User=apache
+Group=apache
+Environment=WP_CLI_CACHE_DIR=/var/tmp/wp-cli
+ExecStart=/usr/local/bin/wp --path=/var/www/campushub/current cron event run --due-now --quiet
+
+# Hardening: no privilege escalation, private /tmp, read-only system and home directories.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes

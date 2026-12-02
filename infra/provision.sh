@@ -12,12 +12,16 @@ readonly INFRA_DIR
 readonly APP_DIR="/var/www/campushub"
 readonly SECRETS_FILE="/etc/campushub/secrets.env"
 readonly DOMAIN="${CAMPUSHUB_DOMAIN:-_}"
+readonly DEPLOY_USER="deploy"
 
 log()  { printf '[provision] %s\n' "$*"; }
 fail() { printf '[provision] ERROR: %s\n' "$*" >&2; exit 1; }
 
 # Test containers have no systemd; a real server always does.
 has_systemd() { [ -d /run/systemd/system ]; }
+
+# SELinux only exists on a real RHEL-family kernel (not in Docker Desktop containers).
+has_selinux() { command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled; }
 
 preflight() {
 	[ "$(id -u)" -eq 0 ] || fail "Run as root (for example: sudo ./provision.sh)."
@@ -131,6 +135,80 @@ configure_nginx() {
 	nginx -t
 }
 
+create_deploy_user() {
+	# Deploys run as this user, so the web server never owns (or can change) the code it runs.
+	if ! id -u "${DEPLOY_USER}" >/dev/null 2>&1; then
+		log "Creating ${DEPLOY_USER} user"
+		useradd --system --create-home --shell /bin/bash "${DEPLOY_USER}"
+	fi
+}
+
+set_permissions() {
+	log "Setting file ownership and permissions"
+	# Code: owned by deploy, read-only for Apache (dirs 755, files 644).
+	chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "${APP_DIR}/releases"
+	[ -L "${APP_DIR}/current" ] || chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "${APP_DIR}/current"
+	find "${APP_DIR}/releases" "${APP_DIR}/current/" -type d -exec chmod 0755 {} + -o -type f -exec chmod 0644 {} +
+
+	# Uploads: the only place Apache may write.
+	chown -R apache:apache "${APP_DIR}/shared/uploads"
+	find "${APP_DIR}/shared/uploads" -type d -exec chmod 0755 {} + -o -type f -exec chmod 0644 {} +
+
+	# wp-config.php holds the database password: readable by Apache's group, not by other users.
+	if [ -f "${APP_DIR}/shared/wp-config.php" ]; then
+		chown "${DEPLOY_USER}:apache" "${APP_DIR}/shared/wp-config.php"
+		chmod 0640 "${APP_DIR}/shared/wp-config.php"
+	fi
+}
+
+configure_selinux() {
+	if ! has_selinux; then
+		log "Skipping SELinux (not available here)"
+		return
+	fi
+
+	# Keep SELinux enforcing. Never disable it to make something work; fix labels or booleans instead.
+	if [ "$(getenforce)" != "Enforcing" ]; then
+		log "WARNING: SELinux is $(getenforce); switching to Enforcing"
+		setenforce 1
+		sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+	fi
+
+	log "Labelling application files for SELinux"
+	# Code is read-only web content; uploads are the only web-writable path.
+	semanage fcontext -a -t httpd_sys_content_t "${APP_DIR}(/.*)?" 2>/dev/null \
+		|| semanage fcontext -m -t httpd_sys_content_t "${APP_DIR}(/.*)?"
+	semanage fcontext -a -t httpd_sys_rw_content_t "${APP_DIR}/shared/uploads(/.*)?" 2>/dev/null \
+		|| semanage fcontext -m -t httpd_sys_rw_content_t "${APP_DIR}/shared/uploads(/.*)?"
+	restorecon -R "${APP_DIR}"
+
+	# PHP (running as httpd_t) must reach MariaDB, Redis, and HTTPS feeds / Keycloak.
+	# Outbound requests are still SSRF-filtered by the application (wp_safe_remote_get).
+	setsebool -P httpd_can_network_connect_db 1
+	setsebool -P httpd_can_network_connect 1
+}
+
+configure_firewall() {
+	if ! has_systemd; then
+		log "Skipping firewall (no systemd)"
+		return
+	fi
+	log "Opening HTTP and HTTPS in firewalld"
+	firewall-cmd --quiet --permanent --add-service=http --add-service=https
+	# SSH stays allowed here as a safety net; the AWS Security Group keeps port 22 closed to the internet.
+	firewall-cmd --quiet --reload
+}
+
+install_cron_timer() {
+	log "Installing the cron timer (replaces page-visit WP-Cron)"
+	install -m 0644 "${INFRA_DIR}/systemd/campushub-cron.service" /etc/systemd/system/campushub-cron.service
+	install -m 0644 "${INFRA_DIR}/systemd/campushub-cron.timer" /etc/systemd/system/campushub-cron.timer
+	if has_systemd; then
+		systemctl daemon-reload
+		systemctl enable --now campushub-cron.timer
+	fi
+}
+
 enable_services() {
 	if ! has_systemd; then
 		log "Skipping service start (no systemd)"
@@ -184,8 +262,13 @@ main() {
 	configure_mariadb
 	configure_redis
 	configure_nginx
+	create_deploy_user
+	set_permissions
+	configure_selinux
 	enable_services
+	configure_firewall
 	setup_database
+	install_cron_timer
 	log "Done."
 }
 
