@@ -22,3 +22,9 @@ Baseline run with `CAMPUSHUB_RATE_LIMIT_ANONYMOUS` raised so the app limiter did
 | Requests reaching WordPress | 7,712 | 6 | 99.995% served by NGINX |
 
 **Trade-off:** public event data can be up to 5 s old. Personal data is never cached.
+
+## Load-testing note (since NGINX `limit_req`)
+
+NGINX now limits each client IP to 20 req/s (burst 40) on `/wp-json/`. A single-IP load test like the one above
+mostly measures `429` responses. To benchmark again, temporarily raise the `rate` in `infra/nginx/default.conf`
+(and `CAMPUSHUB_RATE_LIMIT_ANONYMOUS` for the PHP limiter), or generate load from several IPs.
