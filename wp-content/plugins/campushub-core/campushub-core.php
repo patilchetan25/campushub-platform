@@ -90,6 +90,9 @@ $campushub_import_runner = new CampusHub\Import\ImportRunner(
 
 ( new CampusHub\Plugin(
 	new CampusHub\Auth\Roles(),
+	new CampusHub\Auth\SsoRoleSync(
+		new CampusHub\Auth\RoleMapper( apply_filters( 'campushub_sso_group_roles', CampusHub\Auth\SsoRoleSync::DEFAULT_GROUP_ROLES ) )
+	),
 	new CampusHub\PostTypes\EventPostType(),
 	new CampusHub\PostTypes\DepartmentPostType(),
 	new CampusHub\PostTypes\StaffPostType(),

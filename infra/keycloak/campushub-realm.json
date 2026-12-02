@@ -27,6 +27,9 @@
       "implicitFlowEnabled": false,
       "redirectUris": ["http://localhost:8080/wp-admin/admin-ajax.php?action=openid-connect-authorize"],
       "webOrigins": ["http://localhost:8080"],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8080/wp-login.php*"
+      },
       "protocolMappers": [
         {
           "name": "groups",
