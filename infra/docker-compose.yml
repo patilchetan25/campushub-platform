@@ -20,6 +20,9 @@ x-wordpress-env: &wordpress-env
     // Optional override for load tests; empty = the plugin's default (60/min). Never set in production.
     define( 'CAMPUSHUB_RATE_LIMIT_ANONYMOUS', (int) getenv( 'CAMPUSHUB_RATE_LIMIT_ANONYMOUS' ) );
 
+    // Scheduled tasks run from the "cron" service every minute, not from page visits.
+    define( 'DISABLE_WP_CRON', true );
+
     // Behind NGINX: if it says the visitor used HTTPS, tell WordPress so (links, cookies, redirects).
     // Safe because Apache is only reachable through NGINX, which overwrites this header.
     // ($$ is a literal $ for Docker Compose.)
@@ -89,6 +92,10 @@ services:
       # Apache trusts X-Forwarded-For from NGINX only (the image default trusts every private IP).
       - ./apache/remoteip.conf:/etc/apache2/conf-available/remoteip.conf:ro
     # No ports: Apache is only reachable through NGINX.
+    networks:
+      default:
+        # Fixed so NGINX's cached upstream address never goes stale when this container is recreated.
+        ipv4_address: 172.30.0.20
 
   nginx:
     image: nginx:1.27-alpine
@@ -125,6 +132,36 @@ services:
     volumes:
       - wp_data:/var/www/html
       - ../wp-content/plugins/campushub-core:/var/www/html/wp-content/plugins/campushub-core
+
+  # Runs due WP-Cron events every minute (DISABLE_WP_CRON stops page visits from triggering them).
+  # On a real server this is a systemd timer running the same WP-CLI command.
+  cron:
+    image: wordpress:cli-php8.3
+    restart: unless-stopped
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-env
+      HOME: /tmp
+    volumes:
+      - wp_data:/var/www/html
+      - ../wp-content/plugins/campushub-core:/var/www/html/wp-content/plugins/campushub-core
+    entrypoint: ["/bin/sh", "-c"]
+    # Logs only minutes where something ran ($$ = a literal $ for Docker Compose).
+    command:
+      - |
+        while true; do
+          out=$$(wp cron event run --due-now 2>&1)
+          case "$$out" in
+            *"total of 0 cron events"*) ;;
+            *) echo "$$(date -u '+%F %T') $$out" ;;
+          esac
+          sleep 60
+        done
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
