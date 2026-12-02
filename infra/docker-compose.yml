@@ -53,6 +53,25 @@ services:
     ports:
       - "127.0.0.1:8080:80"
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    profiles: ["sso"]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+      # Browsers reach Keycloak at localhost:8081, WordPress (inside Docker) at keycloak:8080.
+      # Fixing the public hostname keeps the token "issuer" the same for both.
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Used by the realm file below, so no secrets are stored in git.
+      KC_CLIENT_SECRET: ${KC_CLIENT_SECRET}
+      KC_TEST_PASSWORD: ${KC_TEST_PASSWORD}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:8081:8080"
+
 volumes:
   db_data:
   wp_data:

@@ -1,0 +1,67 @@
+{
+  "realm": "campushub",
+  "enabled": true,
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "groups": [
+    {
+      "name": "campushub",
+      "subGroups": [
+        { "name": "event-managers" },
+        { "name": "directory-managers" }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "campushub-wp",
+      "name": "CampusHub WordPress",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://localhost:8080/wp-admin/admin-ajax.php?action=openid-connect-authorize"],
+      "webOrigins": ["http://localhost:8080"],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@campushub.test",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Manager",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${KC_TEST_PASSWORD}", "temporary": false }],
+      "groups": ["/campushub/event-managers"]
+    },
+    {
+      "username": "bob",
+      "email": "bob@campushub.test",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Student",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "${KC_TEST_PASSWORD}", "temporary": false }]
+    }
+  ]
+}
