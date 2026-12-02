@@ -1,0 +1,14 @@
+[mysqld]
+# Local connections only: nothing outside this server can reach the database.
+bind-address = 127.0.0.1
+
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+
+# About a quarter of a 2 GB server's memory.
+innodb_buffer_pool_size = 256M
+
+# Slow queries feed the monitoring tool.
+slow_query_log = 1
+slow_query_log_file = /var/log/mariadb/slow.log
+long_query_time = 0.5

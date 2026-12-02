@@ -2,10 +2,16 @@
 # Provisions a Rocky Linux 9 server for CampusHub (NGINX → Apache → PHP-FPM, MariaDB, Redis).
 # Safe to re-run: every step checks or converges to the desired state.
 #
-# Usage (as root):  ./provision.sh
+# Usage (as root, from a checkout of this repository):
+#   CAMPUSHUB_DOMAIN=demo.example.edu infra/provision.sh
 set -euo pipefail
 
 readonly WP_CLI_URL="https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar"
+INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly INFRA_DIR
+readonly APP_DIR="/var/www/campushub"
+readonly SECRETS_FILE="/etc/campushub/secrets.env"
+readonly DOMAIN="${CAMPUSHUB_DOMAIN:-_}"
 
 log()  { printf '[provision] %s\n' "$*"; }
 fail() { printf '[provision] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -64,6 +70,67 @@ install_wp_cli() {
 	rm -rf "${tmp}"
 }
 
+# Copy a config file from the repository, filling in {{DOMAIN}}.
+install_config() {
+	local source="$1" target="$2"
+	sed "s/{{DOMAIN}}/${DOMAIN}/g" "${INFRA_DIR}/${source}" > "${target}.new"
+	chmod 0644 "${target}.new"
+	mv "${target}.new" "${target}"
+}
+
+prepare_directories() {
+	# Release layout for zero-downtime deploys: releases/<timestamp>, shared files, and a "current" symlink.
+	install -d -m 0755 "${APP_DIR}" "${APP_DIR}/releases" "${APP_DIR}/shared" /var/www/letsencrypt
+	install -d -m 0775 "${APP_DIR}/shared/uploads"
+	[ -e "${APP_DIR}/current" ] || install -d -m 0755 "${APP_DIR}/current"
+}
+
+configure_php_fpm() {
+	log "Configuring PHP-FPM pool"
+	install_config php-fpm/campushub.conf /etc/php-fpm.d/campushub.conf
+	# Our pool replaces the default one, so no unused workers sit in memory.
+	[ -f /etc/php-fpm.d/www.conf ] && mv /etc/php-fpm.d/www.conf /etc/php-fpm.d/www.conf.disabled
+	php-fpm -t
+}
+
+configure_apache() {
+	log "Configuring Apache on 127.0.0.1:8008"
+	install_config apache/campushub.conf /etc/httpd/conf.d/campushub.conf
+	# NGINX owns port 80; Apache only listens on localhost (see campushub.conf).
+	sed -i 's/^Listen 80$/# Listen 80  (NGINX owns port 80; Apache listens on 127.0.0.1:8008)/' /etc/httpd/conf/httpd.conf
+	httpd -t
+}
+
+configure_mariadb() {
+	log "Configuring MariaDB"
+	install_config mariadb/campushub.cnf /etc/my.cnf.d/campushub.cnf
+}
+
+configure_redis() {
+	log "Configuring Redis"
+	install_config redis/campushub.conf /etc/redis/campushub.conf
+	grep -qxF 'include /etc/redis/campushub.conf' /etc/redis/redis.conf \
+		|| echo 'include /etc/redis/campushub.conf' >> /etc/redis/redis.conf
+}
+
+configure_nginx() {
+	log "Configuring NGINX for ${DOMAIN}"
+	install -d -m 0755 /etc/nginx/snippets
+	# Micro-cache storage (Rocky doesn't create /var/cache/nginx; the Docker image does).
+	install -d -m 0700 -o nginx -g nginx /var/cache/nginx /var/cache/nginx/campushub
+	cp "${INFRA_DIR}"/nginx/snippets/*.conf /etc/nginx/snippets/
+	install_config nginx/production/campushub.conf /etc/nginx/conf.d/campushub.conf
+
+	# Bootstrap certificate so NGINX can start; Let's Encrypt replaces it later.
+	if [ ! -f /etc/pki/campushub/fullchain.pem ]; then
+		install -d -m 0755 /etc/pki/campushub
+		openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=${DOMAIN/#_/localhost}" \
+			-keyout /etc/pki/campushub/privkey.pem -out /etc/pki/campushub/fullchain.pem 2>/dev/null
+		chmod 0600 /etc/pki/campushub/privkey.pem
+	fi
+	nginx -t
+}
+
 enable_services() {
 	if ! has_systemd; then
 		log "Skipping service start (no systemd)"
@@ -71,14 +138,58 @@ enable_services() {
 	fi
 	log "Enabling and starting services"
 	systemctl enable --now php-fpm httpd nginx mariadb redis firewalld
+	# Pick up config changes on re-runs.
+	systemctl reload php-fpm httpd nginx
+	systemctl restart mariadb redis
+}
+
+# Database and user with a generated password, kept in a root-only file on the server (never in git).
+setup_database() {
+	if ! has_systemd; then
+		log "Skipping database setup (no systemd)"
+		return
+	fi
+	log "Creating database and user"
+
+	if [ ! -f "${SECRETS_FILE}" ]; then
+		install -d -m 0700 "$(dirname "${SECRETS_FILE}")"
+		(
+			umask 077
+			printf 'DB_NAME=campushub\nDB_USER=campushub\nDB_PASSWORD=%s\n' \
+				"$(head -c 32 /dev/urandom | base64 | tr -d '/+=' | cut -c1-32)" > "${SECRETS_FILE}"
+		)
+	fi
+	# shellcheck source=/dev/null
+	. "${SECRETS_FILE}"
+
+	# Root connects through the local socket (no root password exists to steal).
+	mariadb <<SQL
+CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
+ALTER USER '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
+GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';
+DELETE FROM mysql.global_priv WHERE User = '';
+DROP DATABASE IF EXISTS test;
+FLUSH PRIVILEGES;
+SQL
 }
 
 main() {
 	preflight
 	install_packages
 	install_wp_cli
+	prepare_directories
+	configure_php_fpm
+	configure_apache
+	configure_mariadb
+	configure_redis
+	configure_nginx
 	enable_services
+	setup_database
 	log "Done."
 }
 
-main "$@"
+# Run only when executed, not when sourced (tests source this file to call single steps).
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+	main "$@"
+fi
