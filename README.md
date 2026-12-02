@@ -76,6 +76,18 @@ Then in the browser:
 | WordPress | http://localhost:8080 |
 | REST API | http://localhost:8080/wp-json/campushub/v1/events |
 | MariaDB | `127.0.0.1:3307` |
+| Keycloak (optional, SSO) | http://localhost:8081 |
+
+### SSO with Keycloak (optional)
+
+```bash
+docker compose -f infra/docker-compose.yml --profile sso up -d keycloak   # realm "campushub" is imported
+infra/scripts/setup-sso.sh                                                # installs + configures the OIDC plugin
+```
+
+Then use **Log in with CampusID** on http://localhost:8080/wp-login.php. Test users `alice` and `bob`
+use the `KC_TEST_PASSWORD` from `infra/.env`. ID tokens are signature-verified (JWKS), issuer- and
+audience-checked, and use PKCE.
 
 ## Running checks
 
@@ -98,6 +110,12 @@ The same checks run on every pull request; `main` only accepts PRs where they pa
 Details, status codes and examples: [`docs/openapi.yaml`](docs/openapi.yaml).
 
 ## WP-CLI
+
+Run WP-CLI with the same configuration as WordPress:
+
+```bash
+docker compose -f infra/docker-compose.yml run --rm wpcli wp <command>
+```
 
 ```bash
 wp campushub sources add main-calendar https://calendar.example.edu/events.ics --format=ical

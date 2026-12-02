@@ -1,5 +1,36 @@
 name: campushub
 
+# Shared by the wordpress and wpcli services, so WP-CLI always runs with the same configuration.
+x-wordpress-env: &wordpress-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: ${DB_NAME}
+  WORDPRESS_DB_USER: ${DB_USER}
+  WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
+  WORDPRESS_DEBUG: "1"
+  CAMPUSHUB_OIDC_CLIENT_SECRET: ${KC_CLIENT_SECRET}
+  WORDPRESS_CONFIG_EXTRA: |
+    define( 'WP_DEBUG_LOG', true );
+    define( 'WP_DEBUG_DISPLAY', false );
+    define( 'WP_REDIS_HOST', 'redis' );
+
+    // SSO: OpenID Connect Generic plugin + Keycloak realm "campushub".
+    // Browser-facing URLs use localhost:8081; server-to-server calls use keycloak:8080.
+    define( 'OIDC_LOGIN_TYPE', 'button' );
+    define( 'OIDC_CLIENT_ID', 'campushub-wp' );
+    define( 'OIDC_CLIENT_SECRET', getenv( 'CAMPUSHUB_OIDC_CLIENT_SECRET' ) );
+    define( 'OIDC_CLIENT_SCOPE', 'openid email profile' );
+    define( 'OIDC_ENDPOINT_LOGIN_URL', 'http://localhost:8081/realms/campushub/protocol/openid-connect/auth' );
+    define( 'OIDC_ENDPOINT_LOGOUT_URL', 'http://localhost:8081/realms/campushub/protocol/openid-connect/logout' );
+    define( 'OIDC_ENDPOINT_TOKEN_URL', 'http://keycloak:8080/realms/campushub/protocol/openid-connect/token' );
+    define( 'OIDC_ENDPOINT_USERINFO_URL', 'http://keycloak:8080/realms/campushub/protocol/openid-connect/userinfo' );
+    define( 'OIDC_ENDPOINT_JWKS_URL', 'http://keycloak:8080/realms/campushub/protocol/openid-connect/certs' );
+    define( 'OIDC_ISSUER', 'http://localhost:8081/realms/campushub' );
+    define( 'OIDC_ENABLE_PKCE', 1 );
+    define( 'OIDC_CREATE_IF_DOES_NOT_EXIST', 1 );
+    define( 'OIDC_LINK_EXISTING_USERS', 1 );
+    define( 'OIDC_LINK_UNVERIFIED_USERS', 0 );
+    define( 'OIDC_REDIRECT_USER_BACK', 1 );
+
 services:
   db:
     image: mariadb:10.11
@@ -37,21 +68,30 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    environment:
-      WORDPRESS_DB_HOST: db
-      WORDPRESS_DB_NAME: ${DB_NAME}
-      WORDPRESS_DB_USER: ${DB_USER}
-      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD}
-      WORDPRESS_DEBUG: "1"
-      WORDPRESS_CONFIG_EXTRA: |
-        define( 'WP_DEBUG_LOG', true );
-        define( 'WP_DEBUG_DISPLAY', false );
-        define( 'WP_REDIS_HOST', 'redis' );
+    environment: *wordpress-env
     volumes:
       - wp_data:/var/www/html
       - ../wp-content/plugins/campushub-core:/var/www/html/wp-content/plugins/campushub-core
     ports:
       - "127.0.0.1:8080:80"
+
+  # One-off WP-CLI runs: docker compose -f infra/docker-compose.yml run --rm wpcli wp <command>
+  wpcli:
+    image: wordpress:cli-php8.3
+    profiles: ["tools"]
+    # Match the wordpress image's www-data (uid 33) so files WP-CLI writes stay usable by Apache.
+    user: "33:33"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-env
+      HOME: /tmp
+    volumes:
+      - wp_data:/var/www/html
+      - ../wp-content/plugins/campushub-core:/var/www/html/wp-content/plugins/campushub-core
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
