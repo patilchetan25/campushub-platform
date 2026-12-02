@@ -35,20 +35,23 @@ final class DepartmentPostType implements Hookable {
 		register_post_type(
 			self::SLUG,
 			array(
-				'labels'       => array(
+				'labels'          => array(
 					'name'          => __( 'Departments', 'campushub' ),
 					'singular_name' => __( 'Department', 'campushub' ),
 					'add_new_item'  => __( 'Add New Department', 'campushub' ),
 					'edit_item'     => __( 'Edit Department', 'campushub' ),
 					'all_items'     => __( 'All Departments', 'campushub' ),
 				),
-				'public'       => true,
-				'hierarchical' => true,
-				'has_archive'  => true,
-				'rewrite'      => array( 'slug' => 'departments' ),
-				'menu_icon'    => 'dashicons-building',
-				'supports'     => array( 'title', 'editor', 'thumbnail', 'page-attributes', 'revisions' ),
-				'show_in_rest' => true,
+				'public'          => true,
+				'hierarchical'    => true,
+				'has_archive'     => true,
+				'rewrite'         => array( 'slug' => 'departments' ),
+				'menu_icon'       => 'dashicons-building',
+				'supports'        => array( 'title', 'editor', 'thumbnail', 'page-attributes', 'revisions' ),
+				'show_in_rest'    => true,
+				// Own capabilities (edit_campushub_departments, ...) instead of the blog's post permissions.
+				'capability_type' => array( 'campushub_department', 'campushub_departments' ),
+				'map_meta_cap'    => true,
 			)
 		);
 	}

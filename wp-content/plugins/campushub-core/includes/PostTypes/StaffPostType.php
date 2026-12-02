@@ -35,19 +35,22 @@ final class StaffPostType implements Hookable {
 		register_post_type(
 			self::SLUG,
 			array(
-				'labels'       => array(
+				'labels'          => array(
 					'name'          => __( 'Staff', 'campushub' ),
 					'singular_name' => __( 'Staff Member', 'campushub' ),
 					'add_new_item'  => __( 'Add New Staff Member', 'campushub' ),
 					'edit_item'     => __( 'Edit Staff Member', 'campushub' ),
 					'all_items'     => __( 'All Staff', 'campushub' ),
 				),
-				'public'       => true,
-				'has_archive'  => true,
-				'rewrite'      => array( 'slug' => 'staff' ),
-				'menu_icon'    => 'dashicons-groups',
-				'supports'     => array( 'title', 'editor', 'thumbnail', 'revisions' ),
-				'show_in_rest' => true,
+				'public'          => true,
+				'has_archive'     => true,
+				'rewrite'         => array( 'slug' => 'staff' ),
+				'menu_icon'       => 'dashicons-groups',
+				'supports'        => array( 'title', 'editor', 'thumbnail', 'revisions' ),
+				'show_in_rest'    => true,
+				// Own capabilities (edit_campushub_staff_members, ...) instead of the blog's post permissions.
+				'capability_type' => array( 'campushub_staff_member', 'campushub_staff_members' ),
+				'map_meta_cap'    => true,
 			)
 		);
 	}

@@ -43,19 +43,22 @@ final class EventPostType implements Hookable {
 		register_post_type(
 			self::SLUG,
 			array(
-				'labels'       => array(
+				'labels'          => array(
 					'name'          => __( 'Events', 'campushub' ),
 					'singular_name' => __( 'Event', 'campushub' ),
 					'add_new_item'  => __( 'Add New Event', 'campushub' ),
 					'edit_item'     => __( 'Edit Event', 'campushub' ),
 					'all_items'     => __( 'All Events', 'campushub' ),
 				),
-				'public'       => true,
-				'has_archive'  => true,
-				'rewrite'      => array( 'slug' => 'events' ),
-				'menu_icon'    => 'dashicons-calendar-alt',
-				'supports'     => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions' ),
-				'show_in_rest' => true,
+				'public'          => true,
+				'has_archive'     => true,
+				'rewrite'         => array( 'slug' => 'events' ),
+				'menu_icon'       => 'dashicons-calendar-alt',
+				'supports'        => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions' ),
+				'show_in_rest'    => true,
+				// Own capabilities (edit_campushub_events, ...) instead of the blog's post permissions.
+				'capability_type' => array( 'campushub_event', 'campushub_events' ),
+				'map_meta_cap'    => true,
 			)
 		);
 	}
