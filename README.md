@@ -15,12 +15,16 @@ Running on **AWS EC2** (Rocky Linux 9, ARM): NGINX → Apache + PHP-FPM → Word
 
 | What | Link |
 |---|---|
-| Site | **<https://54.88.211.254/>** |
-| Events (imported from a sample iCal feed) | <https://54.88.211.254/events/> |
-| Events API (JSON, paginated) | <https://54.88.211.254/wp-json/campushub/v1/events?from=2026-12-01&to=2027-02-28> |
+| Site | **<https://54-88-211-254.sslip.io/>** |
+| Events (imported from a sample iCal feed) | <https://54-88-211-254.sslip.io/events/> |
+| Events API (JSON, paginated) | <https://54-88-211-254.sslip.io/wp-json/campushub/v1/events?from=2026-12-01&to=2027-02-28> |
 
-> The demo uses a temporary self-signed certificate until it has a domain, so the browser shows a warning:
-> choose **Advanced → Proceed**. From a terminal: `curl -k "https://54.88.211.254/wp-json/campushub/v1/events?from=2026-12-01&to=2027-02-28"`
+HTTPS uses a Let's Encrypt certificate (HTTP-01 webroot challenge, automatic renewal). The hostname comes from
+[sslip.io](https://sslip.io), a free DNS service that resolves `54-88-211-254.sslip.io` to the server's Elastic IP.
+
+```bash
+curl "https://54-88-211-254.sslip.io/wp-json/campushub/v1/events?from=2026-12-01&to=2027-02-28"
+```
 
 The events come from [`docs/sample-feed/events.ics`](docs/sample-feed/events.ics) (fictional sample data), imported
 by the plugin's own feed importer and kept in sync by a systemd timer.
@@ -161,7 +165,7 @@ wp cron event run campushub_import_events
 | Deploy | [`infra/deploy.sh`](infra/deploy.sh) | Builds `releases/<timestamp>` (checksum-verified core, plugin + `composer install --no-dev`), runs migrations, then swaps the `current` symlink atomically; keeps 5 releases for rollback |
 
 ```bash
-sudo CAMPUSHUB_URL=https://54.88.211.254 /opt/campushub-platform/infra/deploy.sh
+sudo CAMPUSHUB_URL=https://54-88-211-254.sslip.io /opt/campushub-platform/infra/deploy.sh
 ```
 
 ## Project structure
@@ -194,7 +198,8 @@ docs/                       # Design docs and OpenAPI spec
 - [x] Keycloak SSO (OIDC) with role mapping
 - [x] NGINX + Apache + PHP-FPM on Rocky Linux, SELinux, zero-downtime deploys
 - [x] Live on AWS EC2 (SSM access, IMDSv2, automated provisioning)
-- [ ] Domain + Let's Encrypt, Pa11y accessibility checks, automated deploys from GitHub Actions
+- [x] Let's Encrypt HTTPS with automatic renewal
+- [ ] Pa11y accessibility checks, automated deploys from GitHub Actions
 - [ ] Monitoring and performance work with before/after metrics
 - [ ] PHP 7.4 → 8.3 migration write-up
 
