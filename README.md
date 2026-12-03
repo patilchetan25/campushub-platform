@@ -4,9 +4,26 @@ A university **events and directory platform** built on WordPress, with a custom
 indexed events API, capacity-safe RSVPs and an iCal/JSON feed importer.
 
 Built as a backend portfolio project: PHP 8.3, WordPress plugin architecture, REST API design,
-MariaDB, Redis, Docker, PHPUnit, PHPCS and GitHub Actions.
+MariaDB, Redis, NGINX, Apache, PHP-FPM, Rocky Linux, SELinux, Keycloak SSO, AWS, Docker, PHPUnit,
+PHPCS and GitHub Actions.
 
 [![CI](https://github.com/patilchetan25/campushub-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/patilchetan25/campushub-platform/actions/workflows/ci.yml)
+
+## Live demo
+
+Running on **AWS EC2** (Rocky Linux 9, ARM): NGINX → Apache + PHP-FPM → WordPress, MariaDB, Redis.
+
+| What | Link |
+|---|---|
+| Site | **<https://54.88.211.254/>** |
+| Events (imported from a sample iCal feed) | <https://54.88.211.254/events/> |
+| Events API (JSON, paginated) | <https://54.88.211.254/wp-json/campushub/v1/events?from=2026-12-01&to=2027-02-28> |
+
+> The demo uses a temporary self-signed certificate until it has a domain, so the browser shows a warning:
+> choose **Advanced → Proceed**. From a terminal: `curl -k "https://54.88.211.254/wp-json/campushub/v1/events?from=2026-12-01&to=2027-02-28"`
+
+The events come from [`docs/sample-feed/events.ics`](docs/sample-feed/events.ics) (fictional sample data), imported
+by the plugin's own feed importer and kept in sync by a systemd timer.
 
 ## Features
 
@@ -19,6 +36,9 @@ MariaDB, Redis, Docker, PHPUnit, PHPCS and GitHub Actions.
 | **Rate limiting** | Redis counters: 60 req/min per IP, 300 per logged-in user; trusted-proxy aware; `429` + `Retry-After` |
 | **Feed importer** | iCal (`.ics`) and JSON feeds; SSRF-safe fetching; idempotent syncing; mass-cancel safety brake; dry run |
 | **Automation** | Hourly WP-Cron import with a database lock; WP-CLI commands |
+| **SSO** | Keycloak OIDC login (PKCE, JWKS signature checks); groups → least-privilege roles, fail closed, never admin; failed-login log |
+| **Edge** | NGINX reverse proxy: TLS, security headers, `limit_req`, 5 s micro-cache (**257 → 4,194 req/s**, p95 117 → 12 ms) |
+| **Production** | Idempotent Rocky Linux provisioning (SELinux enforcing, firewalld, least-privilege file ownership); zero-downtime releases |
 | **Quality** | 181 unit tests, WordPress Coding Standards, OpenAPI spec linted in CI, protected `main` branch |
 
 ## Architecture
@@ -36,6 +56,8 @@ flowchart LR
 
 - **Write model:** WordPress posts (editor, revisions, permissions).
 - **Read model:** the `occurrences` table, kept in sync by `EventProjector` and shaped for fast, indexed queries.
+- **Production path:** visitor → NGINX (TLS, cache, rate limits) → Apache on `127.0.0.1` → PHP-FPM → WordPress.
+  Only NGINX is public; MariaDB, Redis and Apache listen on localhost.
 - **Composition root:** `campushub-core.php` wires every service by hand. Classes depend on small interfaces,
   so business logic is unit-tested without WordPress.
 
@@ -44,8 +66,9 @@ Full design: [High-level design](docs/design/HLD.md) · [Low-level design](docs/
 
 ## Tech stack
 
-PHP 8.3 · WordPress · MariaDB 10.11 · Redis 7 · Docker Compose · Composer · `sabre/vobject` ·
-PHPUnit 9 + Brain Monkey · PHPCS (WPCS 3) · Redocly · GitHub Actions
+PHP 8.3 · WordPress · MariaDB 10.11 · Redis 7 · NGINX · Apache 2.4 · PHP-FPM · Rocky Linux 9 · SELinux ·
+Keycloak · AWS EC2 + SSM · Docker Compose · Composer · `sabre/vobject` · PHPUnit 9 + Brain Monkey ·
+PHPCS (WPCS 3) · Redocly · GitHub Actions
 
 ## Getting started
 
@@ -129,6 +152,18 @@ wp campushub import                    # import all sources
 wp cron event run campushub_import_events
 ```
 
+## Production deployment
+
+| Step | Script | What it does |
+|---|---|---|
+| Launch | [`infra/ec2/user-data.sh`](infra/ec2/user-data.sh) | First boot: SSM agent (no SSH, port 22 closed), clone the repo, run provisioning as a systemd service |
+| Provision | [`infra/provision.sh`](infra/provision.sh) | Swap, OS updates, PHP 8.3 / MariaDB 10.11 / Redis 7 / NGINX from module streams, validated configs, SELinux labels, firewalld, generated DB password, cron timer. Safe to re-run |
+| Deploy | [`infra/deploy.sh`](infra/deploy.sh) | Builds `releases/<timestamp>` (checksum-verified core, plugin + `composer install --no-dev`), runs migrations, then swaps the `current` symlink atomically; keeps 5 releases for rollback |
+
+```bash
+sudo CAMPUSHUB_URL=https://54.88.211.254 /opt/campushub-platform/infra/deploy.sh
+```
+
 ## Project structure
 
 ```
@@ -146,7 +181,7 @@ wp-content/plugins/campushub-core/
     ├── PostTypes/          # Event, Department, Staff
     └── Service/            # RSVP business rules
 tests/phpunit/              # Unit tests + WordPress stand-ins
-infra/                      # Docker Compose environment
+infra/                      # Docker Compose (local), provisioning, deploy, NGINX/Apache/PHP-FPM configs
 docs/                       # Design docs and OpenAPI spec
 ```
 
@@ -156,8 +191,10 @@ docs/                       # Design docs and OpenAPI spec
 - [x] Post types, read model, events API, rate limiting
 - [x] Capacity-safe RSVPs
 - [x] iCal/JSON feed importer with scheduling and WP-CLI
-- [ ] Keycloak SSO (OIDC) with role mapping
-- [ ] NGINX + Apache + PHP-FPM on Rocky Linux, SELinux, zero-downtime deploys
+- [x] Keycloak SSO (OIDC) with role mapping
+- [x] NGINX + Apache + PHP-FPM on Rocky Linux, SELinux, zero-downtime deploys
+- [x] Live on AWS EC2 (SSM access, IMDSv2, automated provisioning)
+- [ ] Domain + Let's Encrypt, Pa11y accessibility checks, automated deploys from GitHub Actions
 - [ ] Monitoring and performance work with before/after metrics
 - [ ] PHP 7.4 → 8.3 migration write-up
 
