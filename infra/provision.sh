@@ -75,6 +75,7 @@ install_packages() {
 		mariadb-server redis \
 		policycoreutils-python-utils firewalld \
 		certbot python3-certbot-nginx \
+		composer git \
 		tar unzip rsync
 	# curl is already present as curl-minimal on Rocky images; installing full "curl" would conflict.
 }
