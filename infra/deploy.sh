@@ -8,6 +8,9 @@
 #   (CAMPUSHUB_ADMIN_EMAIL is only needed for the very first deploy.)
 set -euo pipefail
 
+# sudo on RHEL-family systems drops /usr/local/bin (secure_path), where provision.sh installs WP-CLI.
+export PATH="/usr/local/bin:${PATH}"
+
 readonly REDIS_CACHE_VERSION="2.5.4"
 INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly INFRA_DIR
