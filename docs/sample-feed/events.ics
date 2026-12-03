@@ -1,0 +1,90 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//CampusHub//Sample demo feed//EN
+CALSCALE:GREGORIAN
+X-WR-CALNAME:CampusHub College (sample data)
+X-WR-TIMEZONE:America/New_York
+BEGIN:VEVENT
+UID:career-fair-2026@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;TZID=America/New_York:20261209T110000
+DTEND;TZID=America/New_York:20261209T150000
+SUMMARY:Winter Career Fair
+DESCRIPTION:Meet 40+ employers hiring for internships and full-time roles.
+ \nLocation: Student Center Ballroom. Bring copies of your resume.
+END:VEVENT
+BEGIN:VEVENT
+UID:python-workshop-2026@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;TZID=America/New_York:20261210T140000
+DTEND;TZID=America/New_York:20261210T160000
+SUMMARY:Intro to Python Workshop
+DESCRIPTION:Hands-on beginner workshop. Laptops provided.\nLocation: Scienc
+ e Hall, Room 210.
+END:VEVENT
+BEGIN:VEVENT
+UID:holiday-concert-2026@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;TZID=America/New_York:20261211T190000
+DTEND;TZID=America/New_York:20261211T210000
+SUMMARY:Winter Choir & Orchestra Concert
+DESCRIPTION:Free and open to the public.\nLocation: Main Auditorium.
+END:VEVENT
+BEGIN:VEVENT
+UID:finals-study-hall-2026@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261214
+DTEND;VALUE=DATE:20261220
+SUMMARY:Finals Week: 24-Hour Study Hall
+DESCRIPTION:The library stays open around the clock during finals week.
+END:VEVENT
+BEGIN:VEVENT
+UID:winter-recess-2026@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20270104
+SUMMARY:Winter Recess (College Closed)
+DESCRIPTION:Offices and classes resume on January 4.
+END:VEVENT
+BEGIN:VEVENT
+UID:spring-orientation-2027@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;TZID=America/New_York:20270125T090000
+DTEND;TZID=America/New_York:20270125T120000
+SUMMARY:Spring Semester Orientation
+DESCRIPTION:Welcome session for new students: campus tour\, ID cards and adv
+ ising.\nLocation: Student Center.
+END:VEVENT
+BEGIN:VEVENT
+UID:spring-classes-begin-2027@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270127
+SUMMARY:First Day of Spring Classes
+END:VEVENT
+BEGIN:VEVENT
+UID:history-lecture-2027@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;TZID=America/New_York:20270204T173000
+DTEND;TZID=America/New_York:20270204T190000
+SUMMARY:Black History Month Lecture Series
+DESCRIPTION:Opening lecture and Q&A.\nLocation: Library Auditorium.
+END:VEVENT
+BEGIN:VEVENT
+UID:poster-session-2027@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;TZID=America/New_York:20270210T130000
+DTEND;TZID=America/New_York:20270210T160000
+SUMMARY:Undergraduate Research Poster Session
+DESCRIPTION:Students present research from the fall semester.\nLocation: Sc
+ ience Hall Atrium.
+END:VEVENT
+BEGIN:VEVENT
+UID:alumni-night-2027@sample.campushub
+DTSTAMP:20261203T000000Z
+DTSTART;TZID=America/New_York:20270218T180000
+DTEND;TZID=America/New_York:20270218T200000
+SUMMARY:Alumni Networking Night
+DESCRIPTION:Postponed; a new date will be announced.
+STATUS:CANCELLED
+END:VEVENT
+END:VCALENDAR
