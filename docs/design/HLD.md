@@ -139,7 +139,7 @@ release on failure. The last 5 releases are kept.
 | Caching layers | NGINX `proxy_cache` (anonymous, 60 s) + Redis object cache (query results with generation-key invalidation) | Generation keys avoid enumerating keys to invalidate. Cost: public lists can be up to 60 s stale. |
 | Consistency | **Strong** for RSVP and capacity (InnoDB transaction). **Eventual** for public lists (≤ 60 s) and imports (≤ 1 h) | Matches what users actually notice. |
 | NGINX + Apache | Keep both | NGINX handles TLS, static files, caching and rate limits. Apache gives the `.htaccess` compatibility WordPress expects and mirrors typical university hosting. Cost: one extra hop (~1 ms). |
-| OIDC implementation | **OpenID Connect Generic** plugin for the protocol. CampusHub code handles role mapping only | Never hand-roll token validation. The portfolio value is the claim → role mapping and the Keycloak configuration. |
+| OIDC implementation | **OpenID Connect Generic** plugin for the protocol. CampusHub code handles role mapping only | Never hand-roll token validation. CampusHub's own logic is the claim → role mapping and the Keycloak configuration. |
 | Rate limiting | NGINX `limit_req` (coarse, per IP) + app limiter on `wp_cache_incr` (per IP and route group, per user) | Defense in depth. If Redis is down the app limiter fails open, but the NGINX layer still holds. |
 | Message queue | **None.** WP-Cron single events | ~2k async jobs/day doesn't justify Kafka or RabbitMQ. Action Scheduler is the upgrade path. |
 

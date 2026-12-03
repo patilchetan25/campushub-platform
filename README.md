@@ -3,7 +3,7 @@
 A university **events and directory platform** built on WordPress, with a custom plugin that adds an
 indexed events API, capacity-safe RSVPs and an iCal/JSON feed importer.
 
-Built as a backend portfolio project: PHP 8.3, WordPress plugin architecture, REST API design,
+A backend-focused project: PHP 8.3, WordPress plugin architecture, REST API design,
 MariaDB, Redis, NGINX, Apache, PHP-FPM, Rocky Linux, SELinux, Keycloak SSO, AWS, Docker, PHPUnit,
 PHPCS and GitHub Actions.
 
