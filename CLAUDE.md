@@ -2,9 +2,9 @@
 
 ## Project overview
 CampusHub is a university events & directory platform built on WordPress for a fictional college.
-It is a portfolio project targeting a **Backend Developer** role (CUNY OCM Web Team), so every
-feature should demonstrate a backend skill: PHP, WordPress plugins, REST APIs, MySQL/MariaDB,
-Apache, NGINX, RHEL Linux, SSO, security, accessibility, CI/CD, monitoring, and migrations.
+It is a backend-focused project: every feature exercises a backend concern — PHP, WordPress
+plugins, REST APIs, MySQL/MariaDB, Apache, NGINX, RHEL Linux, SSO, security, accessibility,
+CI/CD, monitoring, and migrations.
 
 **Scope rule:** backend only. No theme design, graphics, or layout work beyond the minimum
 markup needed to render data accessibly.
@@ -162,7 +162,7 @@ php tools/monitor/analyze.php --access-log=/var/log/nginx/access.log --slow-log=
 
 ## Performance work
 - Record **before/after metrics** (response time, query time) for every optimization in
-  `docs/performance-log.md` — these numbers go on the resume.
+  `docs/performance-log.md`, measured the same way before and after.
 
 ## Definition of done
 1. PHPCS, PHPUnit, and Pa11y pass locally and in CI.
