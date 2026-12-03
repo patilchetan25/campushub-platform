@@ -38,7 +38,30 @@ preflight() {
 	has_systemd || log "No systemd (test container): service steps will be skipped."
 }
 
+# A 2 GB server runs out of memory while dnf loads EPEL's package list; swap prevents that.
+ensure_swap() {
+	if ! has_systemd; then
+		log "Skipping swap (test container)"
+		return
+	fi
+	if [ -n "$(swapon --noheadings)" ]; then
+		log "Swap already active"
+		return
+	fi
+	log "Creating a 2 GB swap file"
+	if [ ! -f /swapfile ]; then
+		fallocate -l 2G /swapfile
+		chmod 600 /swapfile
+		mkswap /swapfile >/dev/null
+	fi
+	swapon /swapfile
+	grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap defaults 0 0' >> /etc/fstab
+}
+
 install_packages() {
+	log "Applying OS updates"
+	dnf -y -q upgrade
+
 	# The distribution's own module streams: signed by Rocky, updated by normal "dnf update".
 	log "Selecting module streams: PHP 8.3, MariaDB 10.11, Redis 7, NGINX 1.26"
 	dnf -y -q module reset php mariadb redis nginx
@@ -195,6 +218,8 @@ configure_firewall() {
 	fi
 	log "Opening HTTP and HTTPS in firewalld"
 	firewall-cmd --quiet --permanent --add-service=http --add-service=https
+	# Rocky opens the Cockpit web console by default; we don't run it.
+	firewall-cmd --quiet --permanent --remove-service=cockpit
 	# SSH stays allowed here as a safety net; the AWS Security Group keeps port 22 closed to the internet.
 	firewall-cmd --quiet --reload
 }
@@ -207,6 +232,17 @@ install_cron_timer() {
 		systemctl daemon-reload
 		systemctl enable --now campushub-cron.timer
 	fi
+}
+
+# Shipped with the Rocky image but unused here (NFS helper): fewer listening services, smaller attack surface.
+disable_unused_services() {
+	if ! has_systemd; then
+		log "Skipping unused services (no systemd)"
+		return
+	fi
+	log "Disabling unused services (rpcbind)"
+	# Absent on some images, so a missing unit is not an error.
+	systemctl disable --now rpcbind.socket rpcbind.service 2>/dev/null || true
 }
 
 enable_services() {
@@ -254,6 +290,7 @@ SQL
 
 main() {
 	preflight
+	ensure_swap
 	install_packages
 	install_wp_cli
 	prepare_directories
@@ -266,6 +303,7 @@ main() {
 	set_permissions
 	configure_selinux
 	enable_services
+	disable_unused_services
 	configure_firewall
 	setup_database
 	install_cron_timer
